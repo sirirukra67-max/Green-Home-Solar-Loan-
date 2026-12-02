@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SCG Green Home & Solar Loan Simulator | แอปคำนวณสินเชื่อสีเขียวและประเมินคาร์บอน</title>
+    <!-- โหลด Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- โหลด Font Awesome สำหรับไอคอน -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- โหลด Chart.js สำหรับกราฟจุดคุ้มทุน 25 ปี -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- โหลดฟอนต์ภาษาไทย Prompt และ Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        scg: {
+                            red: '#E31B23',
+                            darkred: '#B81219',
+                            green: '#0F8A5F',
+                            darkgreen: '#095C3F',
+                            lightgreen: '#E6F5EF',
+                            mint: '#10B981'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Prompt', 'Inter', sans-serif;
+            scroll-behavior: smooth;
+        }
+        /* ปรับแต่ง Range Slider ให้สวยงาม */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-runnable-track {
+            background: #D1FAE5;
+            height: 0.6rem;
+            border-radius: 999px;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            margin-top: -6px;
+            background-color: #0F8A5F;
+            height: 1.4rem;
+            width: 1.4rem;
+            border-radius: 50%;
+            border: 3px solid #ffffff;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+            transition: transform 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+            background-color: #E31B23;
+        }
+        /* ซ่อนองค์ประกอบที่ไม่จำเป็นตอนสั่งพิมพ์ PDF */
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            body {
+                background-color: white !important;
+            }
+            .shadow-lg, .shadow-xl, .shadow-md {
+                box-shadow: none !important;
+                border: 1px solid #e5e7eb !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+
+    <!-- Navbar / Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="bg-scg-red text-white font-bold px-3 py-1.5 rounded-lg tracking-wider text-lg shadow-sm flex items-center gap-1.5">
+                    <span>SCG</span>
+                    <span class="text-xs bg-white text-scg-green px-1.5 py-0.5 rounded font-semibold">GREEN</span>
+                </div>
+                <div>
+                    <h1 class="font-bold text-slate-800 text-sm sm:text-base leading-tight">Green Home & Solar Loan</h1>
+                    <p class="text-xs text-slate-500 hidden sm:block">นวัตกรรมสินเชื่อสีเขียวและประเมินคาร์บอน</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-2 sm:space-x-4">
+                <a href="#simulator-section" class="text-sm font-medium text-slate-600 hover:text-scg-green transition hidden md:inline-block">คำนวณความคุ้มค่า</a>
+                <a href="#esg-section" class="text-sm font-medium text-slate-600 hover:text-scg-green transition hidden md:inline-block">ผลลัพธ์รักษ์โลก</a>
+                <button onclick="openLeadModal()" class="bg-scg-green hover:bg-scg-darkgreen text-white text-xs sm:text-sm font-medium px-4 py-2 rounded-full shadow transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-headset"></i>
+                    <span>ปรึกษาสินเชื่อ</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero / Landing Section -->
+    <section class="relative overflow-hidden bg-gradient-to-br from-emerald-950 via-scg-darkgreen to-emerald-800 text-white py-12 sm:py-16 no-print">
+        <!-- ลวดลายพื้นหลังตกแต่ง -->
+        <div class="absolute inset-0 opacity-10 pointer-events-none">
+            <svg class="h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none">
+                <circle cx="90" cy="10" r="30" fill="#10B981" />
+                <circle cx="10" cy="90" r="40" fill="#E31B23" />
+            </svg>
+        </div>
+
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+            <div class="max-w-3xl mx-auto text-center">
+                <div class="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm border border-white/20 px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium text-emerald-200 mb-6">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span>SCG Green Finance Ecosystem • มุ่งสู่ Net Zero 2050</span>
+                </div>
+                <h2 class="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight mb-4 leading-tight">
+                    เปลี่ยนหลังคาบ้าน เป็นโรงไฟฟ้าลดค่าไฟ<br class="hidden sm:inline"> พร้อมรับดอกเบี้ยพิเศษ <span class="text-emerald-300 underline decoration-scg-red decoration-4 underline-offset-4">สินเชื่อสีเขียว</span>
+                </h2>
+                <p class="text-emerald-100 text-sm sm:text-lg mb-8 font-light">
+                    ลดค่าไฟสูงสุด 60% • ดอกเบี้ยต่ำกว่าสินเชื่อทั่วไป 2.99% ต่อปี • วัดผลการลดคาร์บอน (CO₂) ได้ทันที
+                </p>
+                <div class="flex flex-col sm:flex-row justify-center gap-4">
+                    <a href="#simulator-section" class="bg-scg-red hover:bg-scg-darkred text-white font-semibold px-8 py-3.5 rounded-xl shadow-lg shadow-red-900/30 transition transform hover:-translate-y-0.5 flex items-center justify-center gap-2 text-base">
+                        <i class="fa-solid fa-calculator"></i>
+                        <span>เริ่มคำนวณความคุ้มค่า (ฟรี)</span>
+                    </a>
+                    <button onclick="openFormulaModal()" class="bg-white/10 hover:bg-white/20 backdrop-blur-sm text-white border border-white/25 font-medium px-6 py-3.5 rounded-xl transition flex items-center justify-center gap-2 text-sm sm:text-base">
+                        <i class="fa-solid fa-circle-info"></i>
+                        <span>ดูหลักเกณฑ์การคำนวณ</span>
+                    </button>
+                </div>
+
+                <!-- จุดเด่น 3 ข้อ -->
+                <div class="grid grid-cols-3 gap-3 sm:gap-6 mt-12 pt-8 border-t border-white/15 text-center">
+                    <div>
+                        <div class="w-10 h-10 mx-auto bg-emerald-500/20 rounded-xl flex items-center justify-center text-emerald-300 mb-2">
+                            <i class="fa-solid fa-solar-panel text-lg"></i>
+                        </div>
+                        <p class="text-xs sm:text-sm font-medium">คำนวณขนาดระบบแม่นยำ</p>
+                    </div>
+                    <div>
+                        <div class="w-10 h-10 mx-auto bg-emerald-500/20 rounded-xl flex items-center justify-center text-emerald-300 mb-2">
+                            <i class="fa-solid fa-percent text-lg"></i>
+                        </div>
+                        <p class="text-xs sm:text-sm font-medium">เทียบเรตดอกเบี้ย Real-time</p>
+                    </div>
+                    <div>
+                        <div class="w-10 h-10 mx-auto bg-emerald-500/20 rounded-xl flex items-center justify-center text-emerald-300 mb-2">
+                            <i class="fa-solid fa-seedling text-lg"></i>
+                        </div>
+                        <p class="text-xs sm:text-sm font-medium">ประเมินการลดคาร์บอน ESG</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main Simulator Section -->
+    <main id="simulator-section" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+        
+        <!-- หัวข้อรายงานสำหรับตอนสั่งพิมพ์ PDF -->
+        <div class="hidden print:block mb-6 pb-4 border-b-2 border-scg-green">
+            <div class="flex justify-between items-center">
+                <div>
+                    <h1 class="text-2xl font-bold text-scg-green">รายงานประเมินความคุ้มค่า SCG Green Home & Solar Loan</h1>
+                    <p class="text-sm text-slate-500">เอกสารจำลองทางการเงินและการลดก๊าซเรือนกระจก (ESG Impact Assessment)</p>
+                </div>
+                <div class="text-right">
+                    <span class="bg-scg-red text-white font-bold px-3 py-1 rounded text-sm">SCG Green Finance</span>
+                    <p class="text-xs text-slate-400 mt-1" id="print-date"></p>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            
+            <!-- ฝั่งซ้าย: Input Form (5 คอลัมน์) -->
+            <div class="lg:col-span-5 bg-white rounded-2xl shadow-lg border border-slate-100 p-6 sm:p-7 space-y-6">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-8 h-8 rounded-lg bg-scg-lightgreen text-scg-green flex items-center justify-center font-bold">1</span>
+                        <h3 class="text-lg font-bold text-slate-800">ข้อมูลการใช้ไฟฟ้าและบ้านของคุณ</h3>
+                    </div>
+                    <button onclick="resetDefaults()" class="text-xs text-slate-400 hover:text-scg-red transition no-print" title="รีเซ็ตค่าเริ่มต้น">
+                        <i class="fa-solid fa-rotate-left"></i> รีเซ็ต
+                    </button>
+                </div>
+
+                <!-- 1. ลักษณะที่อยู่อาศัย -->
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-2.5">1. ลักษณะที่อยู่อาศัยของคุณ</label>
+                    <div class="grid grid-cols-3 gap-2.5">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="houseType" value="single" class="peer sr-only" checked onchange="calculateSimulation()">
+                            <div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-scg-green peer-checked:bg-scg-lightgreen/60 text-center transition hover:border-emerald-300">
+                                <i class="fa-solid fa-house text-xl mb-1 text-slate-600 peer-checked:text-scg-green"></i>
+                                <div class="text-xs font-semibold text-slate-700">บ้านเดี่ยว</div>
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="houseType" value="townhome" class="peer sr-only" onchange="calculateSimulation()">
+                            <div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-scg-green peer-checked:bg-scg-lightgreen/60 text-center transition hover:border-emerald-300">
+                                <i class="fa-solid fa-house-chimney-window text-xl mb-1 text-slate-600"></i>
+                                <div class="text-xs font-semibold text-slate-700">ทาวน์โฮม</div>
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="houseType" value="office" class="peer sr-only" onchange="calculateSimulation()">
+                            <div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-scg-green peer-checked:bg-scg-lightgreen/60 text-center transition hover:border-emerald-300">
+                                <i class="fa-solid fa-building text-xl mb-1 text-slate-600"></i>
+                                <div class="text-xs font-semibold text-slate-700">โฮมออฟฟิศ</div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- 2. ค่าไฟฟ้าเฉลี่ยต่อเดือน -->
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200/80">
+                    <div class="flex justify-between items-center mb-2">
+                        <label for="billInput" class="text-sm font-semibold text-slate-700">2. ค่าไฟฟ้าเฉลี่ยต่อเดือน</label>
+                        <div class="relative w-36">
+                            <input type="number" id="billInput" value="6500" min="1000" max="30000" step="100"
+                                class="w-full text-right font-bold text-lg text-scg-green bg-white border border-slate-300 rounded-lg pl-3 pr-12 py-1.5 focus:outline-none focus:ring-2 focus:ring-scg-green"
+                                oninput="syncBillFromInput(this.value)">
+                            <span class="absolute right-3 top-2.5 text-xs text-slate-500 font-medium">บาท</span>
+                        </div>
+                    </div>
+                    <input type="range" id="billSlider" min="1000" max="30000" step="500" value="6500"
+                        class="w-full my-2 no-print" oninput="syncBillFromSlider(this.value)">
+                    <div class="flex justify-between text-xs text-slate-400 no-print">
+                        <span>1,000 บาท</span>
+                        <span>15,000 บาท</span>
+                        <span>30,000 บาท</span>
+                    </div>
+                </div>
+
+                <!-- 3. ช่วงเวลาที่ใช้ไฟฟ้าหลัก -->
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-2.5">3. ช่วงเวลาที่ใช้ไฟฟ้า (เช่น แอร์) มากที่สุด</label>
+                    <div class="space-y-2">
+                        <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 transition has-[:checked]:border-scg-green has-[:checked]:bg-scg-lightgreen/50">
+                            <div class="flex items-center gap-3">
+                                <input type="radio" name="usageTime" value="day" class="w-4 h-4 text-scg-green focus:ring-scg-green" checked onchange="calculateSimulation()">
+                                <div>
+                                    <div class="text-sm font-semibold text-slate-800 flex items-center gap-1.5">
+                                        <i class="fa-solid fa-sun text-amber-500"></i> ช่วงกลางวัน (09:00 - 16:00 น.)
+                                    </div>
+                                    <div class="text-xs text-slate-500">ใช้ไฟตรงจากแสงอาทิตย์ได้เต็มที่ 100%</div>
+                                </div>
+                            </div>
+                            <span class="text-[11px] font-semibold bg-emerald-100 text-scg-darkgreen px-2 py-0.5 rounded-full">คุ้มค่าสูงสุด</span>
+                        </label>
+
+                        <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 transition has-[:checked]:border-scg-green has-[:checked]:bg-scg-lightgreen/50">
+                            <div class="flex items-center gap-3">
+                                <input type="radio" name="usageTime" value="both" class="w-4 h-4 text-scg-green focus:ring-scg-green" onchange="calculateSimulation()">
+                                <div>
+                                    <div class="text-sm font-semibold text-slate-800 flex items-center gap-1.5">
+                                        <i class="fa-solid fa-cloud-sun text-sky-500"></i> ใช้ไฟทั้งวัน (Work from Home)
+                                    </div>
+                                    <div class="text-xs text-slate-500">ประสิทธิภาพการลดค่าไฟประมาณ 85%</div>
+                                </div>
+                            </div>
+                        </label>
+
+                        <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 transition has-[:checked]:border-scg-green has-[:checked]:bg-scg-lightgreen/50">
+                            <div class="flex items-center gap-3">
+                                <input type="radio" name="usageTime" value="night" class="w-4 h-4 text-scg-green focus:ring-scg-green" onchange="calculateSimulation()">
+                                <div>
+                                    <div class="text-sm font-semibold text-slate-800 flex items-center gap-1.5">
+                                        <i class="fa-solid fa-moon text-indigo-500"></i> ช่วงกลางคืนเป็นหลัก (18:00 - 06:00 น.)
+                                    </div>
+                                    <div class="text-xs text-slate-500">เน้นขายไฟคืนหรือลดไฟช่วงเสาร์-อาทิตย์ (60%)</div>
+                                </div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- 4. วัสดุประหยัดพลังงาน SCG Green Choice -->
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-2.5">4. ผลิตภัณฑ์ SCG Green Choice ที่ต้องการติดตั้ง</label>
+                    <div class="space-y-2.5">
+                        <!-- โซลาร์รูฟ (บังคับ/ค่าเริ่มต้น) -->
+                        <label class="flex items-start gap-3 p-3 rounded-xl border border-scg-green bg-scg-lightgreen/40 cursor-pointer">
+                            <input type="checkbox" id="optSolar" checked disabled class="mt-1 w-4 h-4 text-scg-green rounded">
+                            <div class="flex-1">
+                                <div class="flex justify-between">
+                                    <span class="text-sm font-bold text-slate-800">หลังคาโซลาร์รูฟ SCG Solar Roof</span>
+                                    <span class="text-xs font-semibold text-scg-green">แพ็กเกจหลัก</span>
+                                </div>
+                                <p class="text-xs text-slate-500 mt-0.5">แผงโซลาร์ Tier-1 พร้อมระบบติดตั้งมาตรฐาน SCG รับประกัน 25 ปี</p>
+                            </div>
+                        </label>
+
+                        <!-- ฉนวนกันความร้อน -->
+                        <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 hover:border-emerald-300 cursor-pointer transition has-[:checked]:border-scg-green has-[:checked]:bg-scg-lightgreen/40">
+                            <input type="checkbox" id="optInsulation" checked onchange="calculateSimulation()" class="mt-1 w-4 h-4 text-scg-green rounded focus:ring-scg-green">
+                            <div class="flex-1">
+                                <div class="flex justify-between items-center">
+                                    <span class="text-sm font-semibold text-slate-800">ฉนวนกันความร้อน SCG Stay Cool</span>
+                                    <span class="text-xs font-medium bg-amber-100 text-amber-800 px-2 py-0.5 rounded">+18,000 บ.</span>
+                                </div>
+                                <p class="text-xs text-slate-500 mt-0.5">ป้องกันความร้อนเข้าตัวบ้าน ช่วยลดแอร์ทำงานหนัก ประหยัดค่าไฟเพิ่มอีก <strong>12%</strong></p>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- 5. ระยะเวลาผ่อนชำระสินเชื่อ -->
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-2">5. ระยะเวลาผ่อนชำระสินเชื่อที่ต้องการ</label>
+                    <div class="grid grid-cols-4 gap-2">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="loanYears" value="3" class="peer sr-only" onchange="calculateSimulation()">
+                            <div class="py-2 text-center rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 peer-checked:bg-scg-green peer-checked:text-white peer-checked:border-scg-green transition">
+                                3 ปี
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="loanYears" value="5" class="peer sr-only" checked onchange="calculateSimulation()">
+                            <div class="py-2 text-center rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 peer-checked:bg-scg-green peer-checked:text-white peer-checked:border-scg-green transition">
+                                5 ปี
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="loanYears" value="7" class="peer sr-only" onchange="calculateSimulation()">
+                            <div class="py-2 text-center rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 peer-checked:bg-scg-green peer-checked:text-white peer-checked:border-scg-green transition">
+                                7 ปี
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="loanYears" value="10" class="peer sr-only" onchange="calculateSimulation()">
+                            <div class="py-2 text-center rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 peer-checked:bg-scg-green peer-checked:text-white peer-checked:border-scg-green transition">
+                                10 ปี
+                            </div>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ฝั่งขวา: Simulation Dashboard (7 คอลัมน์) -->
+            <div class="lg:col-span-7 space-y-6">
+                
+                <!-- การ์ด 1: สรุปแพ็กเกจที่แนะนำ -->
+                <div class="bg-white rounded-2xl shadow-lg border border-slate-100 overflow-hidden">
+                    <div class="bg-gradient-to-r from-scg-darkgreen to-scg-green px-6 py-4 text-white flex flex-wrap justify-between items-center gap-2">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center font-bold text-sm">2</span>
+                            <h3 class="font-bold text-base sm:text-lg">สรุปแพ็กเกจและงบประมาณที่แนะนำ</h3>
+                        </div>
+                        <span id="badgeHouseType" class="text-xs bg-white/20 px-3 py-1 rounded-full font-medium">สำหรับบ้านเดี่ยว</span>
+                    </div>
+
+                    <div class="p-6">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
+                            <div>
+                                <p class="text-xs font-semibold text-scg-green uppercase tracking-wider mb-1">โซลูชันที่เหมาะสมที่สุดสำหรับคุณ</p>
+                                <h4 id="resPackageName" class="text-xl sm:text-2xl font-bold text-slate-800">SCG Solar Roof 5 kW + ฉนวนกันความร้อน</h4>
+                                <p id="resPackageDesc" class="text-xs sm:text-sm text-slate-500 mt-1">ผลิตไฟฟ้าได้เฉลี่ย 630 หน่วย/เดือน • เหมาะกับค่าไฟ 6,500 บาท/เดือน</p>
+                            </div>
+                            <div class="bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3 text-center shrink-0">
+                                <div class="text-xs text-slate-500">จุดคุ้มทุน (Payback)</div>
+                                <div class="text-2xl font-bold text-scg-green"><span id="resPayback">4.6</span> <span class="text-sm font-medium">ปี</span></div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-5">
+                            <div>
+                                <span class="text-xs text-slate-500 block">งบประมาณลงทุนรวม</span>
+                                <span id="resTotalCost" class="text-lg sm:text-xl font-bold text-slate-800">217,000 บาท</span>
+                            </div>
+                            <div>
+                                <span class="text-xs text-slate-500 block">ค่าไฟที่ประหยัดได้/เดือน</span>
+                                <span id="resMonthlySavings" class="text-lg sm:text-xl font-bold text-scg-green">~3,615 บาท</span>
+                            </div>
+                            <div class="col-span-2 sm:col-span-1">
+                                <span class="text-xs text-slate-500 block">ประหยัดรวมตลอด 25 ปี</span>
+                                <span id="res25YearSavings" class="text-lg sm:text-xl font-bold text-emerald-700">1,084,500 บาท</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- การ์ด 2: เปรียบเทียบสินเชื่อ (Comparison Cards) -->
+                <div class="bg-white rounded-2xl shadow-lg border border-slate-100 p-6">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <h3 class="font-bold text-slate-800 text-base sm:text-lg flex items-center gap-2">
+                            <i class="fa-solid fa-scale-balanced text-scg-green"></i>
+                            <span>เปรียบเทียบทางเลือกสินเชื่อ (<span id="resLoanMonths">60</span> เดือน)</span>
+                        </h3>
+                        <span class="text-xs text-slate-500 bg-slate-100 px-2.5 py-1 rounded-md">คำนวณแบบลดต้นลดดอก (PMT)</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- สินเชื่อทั่วไป -->
+                        <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-5 relative">
+                            <div class="text-xs font-semibold text-slate-500 mb-1">สินเชื่อส่วนบุคคลทั่วไป</div>
+                            <div class="flex items-baseline gap-2 mb-4">
+                                <span class="text-2xl font-bold text-slate-600">7.50%</span>
+                                <span class="text-xs text-slate-400">ดอกเบี้ยเฉลี่ยต่อปี</span>
+                            </div>
+                            <div class="space-y-2 text-sm border-t border-slate-200 pt-3">
+                                <div class="flex justify-between">
+                                    <span class="text-slate-500">ยอดผ่อนชำระต่อเดือน:</span>
+                                    <span id="resNormalPmt" class="font-bold text-slate-700">4,348 บาท</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-slate-500">ดอกเบี้ยรวมตลอดสัญญา:</span>
+                                    <span id="resNormalInterest" class="font-medium text-slate-600">43,880 บาท</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- สินเชื่อสีเขียว SCG Green Loan -->
+                        <div class="rounded-xl border-2 border-scg-green bg-gradient-to-br from-emerald-50 to-white p-5 relative shadow-md">
+                            <div class="absolute -top-3 right-4 bg-scg-red text-white text-[11px] font-bold px-3 py-0.5 rounded-full shadow-sm">
+                                ★ ดอกเบี้ยพิเศษ SCG Green
+                            </div>
+                            <div class="text-xs font-bold text-scg-green mb-1">สินเชื่อบ้านรักษ์โลก SCG Green Loan</div>
+                            <div class="flex items-baseline gap-2 mb-4">
+                                <span class="text-3xl font-bold text-scg-green">2.99%</span>
+                                <span class="text-xs text-emerald-700 font-medium">ดอกเบี้ยพิเศษต่อปี</span>
+                            </div>
+                            <div class="space-y-2 text-sm border-t border-emerald-200 pt-3">
+                                <div class="flex justify-between">
+                                    <span class="text-slate-600">ยอดผ่อนชำระต่อเดือน:</span>
+                                    <span id="resGreenPmt" class="font-bold text-lg text-scg-green">3,898 บาท</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-slate-600">ดอกเบี้ยรวมตลอดสัญญา:</span>
+                                    <span id="resGreenInterest" class="font-semibold text-emerald-700">16,880 บาท</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- กล่องไฮไลต์ความคุ้มค่าสุทธิ (Net Cash Flow) -->
+                    <div class="mt-5 bg-emerald-900 text-white rounded-xl p-4 sm:p-5">
+                        <div class="text-xs text-emerald-300 font-semibold uppercase tracking-wider mb-3 flex items-center gap-1.5">
+                            <i class="fa-solid fa-wallet"></i> สรุปกระแสเงินสดสุทธิระหว่างผ่อนชำระ (Net Cash Flow)
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+                            <div class="bg-white/10 rounded-lg p-3.5">
+                                <div id="netCashflowLabel" class="text-xs text-emerald-200 mb-1">จ่ายส่วนต่างจริงต่อเดือนเพียง (ค่างวด - ค่าไฟที่ลดได้)</div>
+                                <div id="resNetCashflow" class="text-2xl font-bold text-white">283 <span class="text-sm font-normal">บาท/เดือน</span></div>
+                            </div>
+                            <div class="bg-white/10 rounded-lg p-3.5">
+                                <div class="text-xs text-emerald-200 mb-1">ประหยัดดอกเบี้ยกว่าสินเชื่อทั่วไป</div>
+                                <div id="resInterestSaved" class="text-2xl font-bold text-amber-300">27,000 <span class="text-sm font-normal text-white">บาท</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- การ์ด 3: กราฟแสดงจุดคุ้มทุนและเงินสะสมระยะยาว 25 ปี -->
+                <div class="bg-white rounded-2xl shadow-lg border border-slate-100 p-6">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <div>
+                            <h3 class="font-bold text-slate-800 text-base sm:text-lg">กราฟวิเคราะห์จุดคุ้มทุนระยะยาว (25 ปี)</h3>
+                            <p class="text-xs text-slate-500">เปรียบเทียบมูลค่าค่าไฟที่ประหยัดได้สะสม กับ เงินลงทุนติดตั้งระบบ</p>
+                        </div>
+                        <span class="text-xs font-semibold text-scg-green bg-scg-lightgreen px-3 py-1 rounded-full">อายุการใช้งานแผง 25+ ปี</span>
+                    </div>
+                    <div class="relative h-64 w-full">
+                        <canvas id="paybackChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- การ์ด 4: ผลลัพธ์ด้านสิ่งแวดล้อม (ESG Impact) -->
+                <div id="esg-section" class="bg-gradient-to-r from-teal-50 via-emerald-50 to-green-50 rounded-2xl border border-emerald-200 p-6 shadow-md">
+                    <div class="flex items-center gap-2 mb-4">
+                        <span class="w-8 h-8 rounded-full bg-scg-green text-white flex items-center justify-center">
+                            <i class="fa-solid fa-leaf"></i>
+                        </span>
+                        <div>
+                            <h3 class="font-bold text-slate-800 text-base sm:text-lg">ผลลัพธ์ด้านสิ่งแวดล้อม (ESG & Carbon Impact)</h3>
+                            <p class="text-xs text-slate-500">อ้างอิงค่า Grid Emission Factor ของประเทศไทย (0.4999 kgCO₂e/kWh)</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="bg-white rounded-xl p-4 border border-emerald-100 flex items-center gap-4 shadow-sm">
+                            <div class="w-12 h-12 rounded-xl bg-emerald-100 text-scg-green flex items-center justify-center text-2xl shrink-0">
+                                <i class="fa-solid fa-cloud-arrow-down"></i>
+                            </div>
+                            <div>
+                                <div class="text-xs text-slate-500">ลดการปล่อยก๊าซคาร์บอน (CO₂e)</div>
+                                <div class="text-2xl font-bold text-slate-800"><span id="resCo2Year">3.78</span> <span class="text-sm font-medium text-scg-green">ตัน/ปี</span></div>
+                                <div class="text-[11px] text-slate-400">หรือ <span id="resCo225Year">94.5</span> ตัน ตลอด 25 ปี</div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-xl p-4 border border-emerald-100 flex items-center gap-4 shadow-sm">
+                            <div class="w-12 h-12 rounded-xl bg-green-100 text-green-700 flex items-center justify-center text-2xl shrink-0">
+                                <i class="fa-solid fa-tree"></i>
+                            </div>
+                            <div>
+                                <div class="text-xs text-slate-500">เทียบเท่าการปลูกต้นไม้ยืนต้น</div>
+                                <div class="text-2xl font-bold text-slate-800"><span id="resTreesYear">172</span> <span class="text-sm font-medium text-green-700">ต้น/ปี</span></div>
+                                <div class="text-[11px] text-slate-400">ช่วยดูดซับคาร์บอนให้โลกอย่างยั่งยืน</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ปุ่ม Action ด้านล่าง -->
+                <div class="flex flex-col sm:flex-row gap-3 pt-2 no-print">
+                    <button onclick="printReport()" class="flex-1 bg-white hover:bg-slate-50 text-slate-700 border-2 border-slate-300 font-semibold py-3.5 px-6 rounded-xl transition flex items-center justify-center gap-2 shadow-sm">
+                        <i class="fa-solid fa-print text-slate-500"></i>
+                        <span>พิมพ์ / บันทึกรายงาน (PDF)</span>
+                    </button>
+                    <button onclick="openLeadModal()" class="flex-[1.5] bg-scg-red hover:bg-scg-darkred text-white font-semibold py-3.5 px-6 rounded-xl shadow-lg shadow-red-600/20 transition transform hover:-translate-y-0.5 flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-file-signature"></i>
+                        <span>ขอรับคำปรึกษาและยื่นกู้เบื้องต้น</span>
+                    </button>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-slate-900 text-slate-400 py-8 mt-12 text-center text-xs no-print">
+        <div class="max-w-7xl mx-auto px-4">
+            <p class="font-semibold text-slate-300 mb-1">SCG Green Home & Solar Loan Simulator (มินิโปรเจคนวัตกรรมทางการเงิน)</p>
+            <p>หมายเหตุ: ตัวเลขการคำนวณเป็นการประมาณการเบื้องต้น อัตราดอกเบี้ยและเงื่อนไขสินเชื่อเป็นไปตามที่ธนาคารพันธมิตรและ SCG กำหนด</p>
+        </div>
+    </footer>
+
+    <!-- Modal 1: ฟอร์มขอรับคำปรึกษาและยื่นกู้เบื้องต้น (Lead Capture) -->
+    <div id="leadModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl transform transition-all">
+            <div class="bg-scg-green px-6 py-4 text-white flex justify-between items-center">
+                <h3 class="font-bold text-lg flex items-center gap-2">
+                    <i class="fa-solid fa-hand-holding-dollar"></i>
+                    <span>ลงทะเบียนรับสิทธิ์ดอกเบี้ยพิเศษ</span>
+                </h3>
+                <button onclick="closeLeadModal()" class="text-white/80 hover:text-white text-xl">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- ฟอร์มกรอกข้อมูล -->
+            <form id="leadForm" onsubmit="submitLeadForm(event)" class="p-6 space-y-4">
+                <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs text-emerald-900">
+                    <div class="font-bold mb-1">สรุปข้อมูลการประเมินของคุณ:</div>
+                    <div id="modalSummaryText">แพ็กเกจ SCG Solar Roof 5 kW • วงเงินประมาณ 217,000 บาท</div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อ - นามสกุล <span class="text-red-500">*</span></label>
+                    <input type="text" id="leadName" required placeholder="เช่น นายสมชาย รักษ์โลก"
+                        class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-scg-green">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">เบอร์โทรศัพท์ติดต่อ <span class="text-red-500">*</span></label>
+                    <input type="tel" id="leadPhone" required placeholder="08X-XXX-XXXX" pattern="[0-9\-]{9,12}"
+                        class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-scg-green">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Line ID (ถ้ามี)</label>
+                        <input type="text" id="leadLine" placeholder="@lineid"
+                            class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-scg-green">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">จังหวัดที่ตั้งบ้าน <span class="text-red-500">*</span></label>
+                        <select id="leadProvince" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-scg-green bg-white">
+                            <option value="กรุงเทพมหานคร">กรุงเทพมหานคร</option>
+                            <option value="นนทบุรี">นนทบุรี</option>
+                            <option value="ปทุมธานี">ปทุมธานี</option>
+                            <option value="สมุทรปราการ">สมุทรปราการ</option>
+                            <option value="ชลบุรี">ชลบุรี</option>
+                            <option value="เชียงใหม่">เชียงใหม่</option>
+                            <option value="ขอนแก่น">ขอนแก่น</option>
+                            <option value="นครราชสีมา">นครราชสีมา</option>
+                            <option value="ภูเก็ต">ภูเก็ต</option>
+                            <option value="อื่นๆ">จังหวัดอื่นๆ</option>
+                        </select>
+                    </div>
+                </div>
+
+                <label class="flex items-start gap-2.5 pt-1 cursor-pointer">
+                    <input type="checkbox" required checked class="mt-1 rounded text-scg-green focus:ring-scg-green">
+                    <span class="text-xs text-slate-500">ยินยอมให้ผู้เชี่ยวชาญจาก SCG และธนาคารพันธมิตรติดต่อกลับเพื่อให้คำปรึกษาและประเมินหน้างาน</span>
+                </label>
+
+                <button type="submit" class="w-full bg-scg-red hover:bg-scg-darkred text-white font-semibold py-3 rounded-xl shadow-md transition">
+                    ยืนยันส่งข้อมูลรับสิทธิ์
+                </button>
+            </form>
+
+            <!-- หน้าจอแสดงผลเมื่อส่งสำเร็จ -->
+            <div id="leadSuccess" class="hidden p-8 text-center space-y-4">
+                <div class="w-16 h-16 bg-emerald-100 text-scg-green rounded-full flex items-center justify-center text-3xl mx-auto animate-bounce">
+                    <i class="fa-solid fa-check"></i>
+                </div>
+                <h4 class="text-xl font-bold text-slate-800">ส่งข้อมูลสำเร็จเรียบร้อย!</h4>
+                <p class="text-sm text-slate-600">
+                    ขอบคุณคุณ <span id="successUserName" class="font-bold text-scg-green"></span><br>
+                    เจ้าหน้าที่ SCG Solar Expert และทีมสินเชื่อสีเขียวจะติดต่อกลับภายใน 24 ชั่วโมง พร้อมรายงานการประเมินฉบับสมบูรณ์
+                </p>
+                <div class="bg-slate-50 rounded-xl p-3 text-xs text-slate-500 border border-slate-200">
+                    รหัสอ้างอิงคำขอ: <span id="refCode" class="font-mono font-bold text-slate-800">SCG-GRN-8492</span>
+                </div>
+                <button onclick="closeLeadModal()" class="w-full bg-scg-green hover:bg-scg-darkgreen text-white font-semibold py-2.5 rounded-xl transition">
+                    ปิดหน้าต่าง
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal 2: อธิบายสูตรคำนวณ (Academic Reference) -->
+    <div id="formulaModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl">
+            <div class="bg-slate-800 px-6 py-4 text-white flex justify-between items-center">
+                <h3 class="font-bold text-base flex items-center gap-2">
+                    <i class="fa-solid fa-square-root-variable text-emerald-400"></i>
+                    <span>สมมติฐานและสูตรคำนวณทางการเงิน</span>
+                </h3>
+                <button onclick="closeFormulaModal()" class="text-white/80 hover:text-white text-xl">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-3 text-xs sm:text-sm text-slate-600 max-h-[75vh] overflow-y-auto">
+                <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                    <div class="font-bold text-slate-800 mb-1">1. การประเมินขนาดระบบโซลาร์ (kW)</div>
+                    <p>คำนวณจากค่าไฟฟ้าเฉลี่ย 4.5 บาท/หน่วย และชั่วโมงแสงแดดเฉลี่ยของประเทศไทย 4.2 ชั่วโมง/วัน โดยเลือกแพ็กเกจมาตรฐาน SCG (3 kW, 5 kW, 10 kW, 15 kW) ที่เหมาะสมกับพฤติกรรมการใช้ไฟ</p>
+                </div>
+                <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                    <div class="font-bold text-slate-800 mb-1">2. สูตรคำนวณค่างวดสินเชื่อ (PMT)</div>
+                    <p class="font-mono bg-white p-2 rounded border border-slate-200 text-xs mt-1">PMT = [P × r × (1 + r)^n] / [(1 + r)^n - 1]</p>
+                    <p class="mt-1">เปรียบเทียบอัตราดอกเบี้ยสินเชื่อส่วนบุคคลทั่วไป (7.50% ต่อปี) กับ สินเชื่อสีเขียว SCG Green Loan (2.99% ต่อปี)</p>
+                </div>
+                <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                    <div class="font-bold text-slate-800 mb-1">3. การประเมินการลดคาร์บอน (ESG Impact)</div>
+                    <ul class="list-disc pl-5 space-y-1">
+                        <li><strong>ลดคาร์บอน:</strong> หน่วยไฟที่ผลิตได้ (kWh/ปี) × 0.4999 kgCO₂e (อ้างอิง TGO)</li>
+                        <li><strong>เทียบเท่าต้นไม้:</strong> ปริมาณคาร์บอนที่ลดได้ ÷ 22 kgCO₂e/ต้น/ปี</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="px-6 py-3 bg-slate-50 border-t border-slate-200 text-right">
+                <button onclick="closeFormulaModal()" class="bg-scg-green text-white text-sm font-semibold px-5 py-2 rounded-xl">เข้าใจแล้ว</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Logic -->
+    <script>
+        // ข้อมูลแพ็กเกจมาตรฐาน SCG Solar Roof
+        const solarPackages = [
+            { kw: 3, price: 139000, label: '3 kW (1 เฟส)' },
+            { kw: 5, price: 199000, label: '5 kW (1/3 เฟส)' },
+            { kw: 10, price: 359000, label: '10 kW (3 เฟส)' },
+            { kw: 15, price: 499000, label: '15 kW (3 เฟส)' }
+        ];
+
+        // ตัวแปรเก็บกราฟ Chart.js
+        let paybackChartInstance = null;
+        let currentSummaryForModal = "";
+
+        // ซิงค์ค่าจาก Slider ไปยัง Input
+        function syncBillFromSlider(val) {
+            document.getElementById('billInput').value = val;
+            calculateSimulation();
+        }
+
+        // ซิงค์ค่าจาก Input ไปยัง Slider
+        function syncBillFromInput(val) {
+            let num = parseFloat(val);
+            if (isNaN(num)) return;
+            if (num > 30000) num = 30000;
+            if (num < 500) num = 500;
+            document.getElementById('billSlider').value = num;
+            calculateSimulation();
+        }
+
+        // ฟังก์ชันคำนวณค่างวด PMT
+        function calculatePMT(principal, annualRate, years) {
+            const monthlyRate = (annualRate / 100) / 12;
+            const totalMonths = years * 12;
+            if (monthlyRate === 0) return principal / totalMonths;
+            const x = Math.pow(1 + monthlyRate, totalMonths);
+            return (principal * x * monthlyRate) / (x - 1);
+        }
+
+        // จัดรูปแบบตัวเลขใส่คอมม่า
+        function formatNum(num, decimals = 0) {
+            return num.toLocaleString('th-TH', {
+                minimumFractionDigits: decimals,
+                maximumFractionDigits: decimals
+            });
+        }
+
+        // ฟังก์ชันหลักในการประมวลผล Simulation
+        function calculateSimulation() {
+            // 1. ดึงค่าจาก Input Form
+            const houseType = document.querySelector('input[name="houseType"]:checked').value;
+            let monthlyBill = parseFloat(document.getElementById('billInput').value) || 6500;
+            if (monthlyBill < 500) monthlyBill = 500;
+
+            const usageTime = document.querySelector('input[name="usageTime"]:checked').value;
+            const hasInsulation = document.getElementById('optInsulation').checked;
+            const loanYears = parseInt(document.querySelector('input[name="loanYears"]:checked').value);
+
+            // แปลงชื่อประเภทบ้าน
+            const houseLabels = {
+                single: 'สำหรับบ้านเดี่ยว',
+                townhome: 'สำหรับทาวน์โฮม',
+                office: 'สำหรับโฮมออฟฟิศ'
+            };
+            document.getElementById('badgeHouseType').textContent = houseLabels[houseType];
+
+            // 2. คำนวณขนาด kW ที่เหมาะสม (ค่าไฟ 4.5 บ./หน่วย, แดด 4.2 ชม./วัน, 30 วัน)
+            const elecRate = 4.5;
+            const sunHours = 4.2;
+            const idealKw = (monthlyBill * 0.65) / (elecRate * sunHours * 30);
+
+            // เลือกแพ็กเกจที่ใกล้เคียงที่สุด (ทาวน์โฮมจำกัดไม่เกิน 5 kW เพื่อความสมจริงของพื้นที่หลังคา)
+            let selectedPkg = solarPackages[0];
+            if (idealKw >= 11.5 && houseType !== 'townhome') {
+                selectedPkg = solarPackages[3]; // 15 kW
+            } else if (idealKw >= 7.0 && houseType !== 'townhome') {
+                selectedPkg = solarPackages[2]; // 10 kW
+            } else if (idealKw >= 3.8) {
+                selectedPkg = solarPackages[1]; // 5 kW
+            } else {
+                selectedPkg = solarPackages[0]; // 3 kW
+            }
+
+            // 3. คำนวณงบประมาณรวม
+            const insulationCost = hasInsulation ? 18000 : 0;
+            const totalInvestment = selectedPkg.price + insulationCost;
+
+            // 4. คำนวณหน่วยไฟที่ผลิตได้และค่าไฟที่ประหยัดได้
+            // ตัวคูณตามช่วงเวลาที่ใช้ไฟ
+            const usageFactor = usageTime === 'day' ? 1.0 : (usageTime === 'both' ? 0.85 : 0.62);
+            
+            const monthlyKwhProduced = selectedPkg.kw * sunHours * 30;
+            let monthlySolarSavings = monthlyKwhProduced * elecRate * usageFactor;
+
+            // ถ้าติดฉนวนกันความร้อน ช่วยลดค่าไฟส่วนที่เหลือได้อีก 12%
+            let insulationSavings = 0;
+            if (hasInsulation) {
+                const remainingBill = Math.max(0, monthlyBill - monthlySolarSavings);
+                insulationSavings = remainingBill * 0.12;
+            }
+
+            // ยอดประหยัดรวมต่อเดือน (ไม่เกิน 85% ของค่าไฟเดิมเพื่อความสมจริง)
+            let totalMonthlySavings = Math.min(monthlyBill * 0.85, monthlySolarSavings + insulationSavings);
+            const annualSavings = totalMonthlySavings * 12;
+            const savings25Years = annualSavings * 25;
+
+            // 5. คำนวณจุดคุ้มทุน (Payback Period)
+            const paybackYears = totalInvestment / annualSavings;
+
+            // 6. คำนวณสินเชื่อเปรียบเทียบ (7.50% vs 2.99%)
+            const totalMonths = loanYears * 12;
+            const normalPmt = calculatePMT(totalInvestment, 7.50, loanYears);
+            const greenPmt = calculatePMT(totalInvestment, 2.99, loanYears);
+
+            const normalTotalInterest = (normalPmt * totalMonths) - totalInvestment;
+            const greenTotalInterest = (greenPmt * totalMonths) - totalInvestment;
+            const interestSaved = normalTotalInterest - greenTotalInterest;
+
+            // กระแสเงินสดสุทธิต่อเดือนระหว่างผ่อน
+            const netMonthlyDiff = greenPmt - totalMonthlySavings;
+
+            // 7. คำนวณผลลัพธ์ด้านสิ่งแวดล้อม (ESG Impact)
+            // Grid Emission Factor ไทย = 0.4999 kgCO2e / kWh
+            // ต้นไม้ 1 ต้นดูดซับ CO2 เฉลี่ย 22 kg / ปี
+            const annualKwhTotal = (monthlyKwhProduced * 12) + (hasInsulation ? (insulationSavings / elecRate) * 12 : 0);
+            const co2KgPerYear = annualKwhTotal * 0.4999;
+            const co2TonsPerYear = co2KgPerYear / 1000;
+            const co2Tons25Years = co2TonsPerYear * 25;
+            const treesPerYear = Math.round(co2KgPerYear / 22);
+
+            // 8. อัปเดต UI
+            const pkgTitle = `SCG Solar Roof ${selectedPkg.label}` + (hasInsulation ? ' + ฉนวน Stay Cool' : '');
+            document.getElementById('resPackageName').textContent = pkgTitle;
+            document.getElementById('resPackageDesc').textContent = 
+                `ผลิตไฟฟ้าเฉลี่ย ${formatNum(monthlyKwhProduced)} หน่วย/เดือน • ลดค่าไฟได้ประมาณ ${Math.round((totalMonthlySavings/monthlyBill)*100)}% ของบิลปัจจุบัน`;
+            
+            document.getElementById('resPayback').textContent = paybackYears.toFixed(1);
+            document.getElementById('resTotalCost').textContent = `${formatNum(totalInvestment)} บาท`;
+            document.getElementById('resMonthlySavings').textContent = `~${formatNum(totalMonthlySavings)} บาท`;
+            document.getElementById('res25YearSavings').textContent = `${formatNum(savings25Years)} บาท`;
+
+            document.getElementById('resLoanMonths').textContent = totalMonths;
+            document.getElementById('resNormalPmt').textContent = `${formatNum(normalPmt)} บาท`;
+            document.getElementById('resNormalInterest').textContent = `${formatNum(normalTotalInterest)} บาท`;
+
+            document.getElementById('resGreenPmt').textContent = `${formatNum(greenPmt)} บาท`;
+            document.getElementById('resGreenInterest').textContent = `${formatNum(greenTotalInterest)} บาท`;
+            document.getElementById('resInterestSaved').innerHTML = `${formatNum(interestSaved)} <span class="text-sm font-normal text-white">บาท</span>`;
+
+            // แสดงผล Net Cash Flow (ถ้าประหยัดได้มากกว่าค่างวด ให้ขึ้นเป็นกำไรสุทธิ)
+            const netLabelEl = document.getElementById('netCashflowLabel');
+            const netValEl = document.getElementById('resNetCashflow');
+            if (netMonthlyDiff <= 0) {
+                netLabelEl.textContent = "คุ้มค่าทันที! มีเงินเหลือสุทธิระหว่างผ่อน (ค่าไฟที่ลด > ค่างวด)";
+                netValEl.innerHTML = `+${formatNum(Math.abs(netMonthlyDiff))} <span class="text-sm font-normal text-emerald-300">บาท/เดือน</span>`;
+                netValEl.className = "text-2xl font-bold text-emerald-300";
+            } else {
+                netLabelEl.textContent = "จ่ายส่วนต่างจริงต่อเดือนเพียง (ค่างวด - ค่าไฟที่ลดได้)";
+                netValEl.innerHTML = `${formatNum(netMonthlyDiff)} <span class="text-sm font-normal">บาท/เดือน</span>`;
+                netValEl.className = "text-2xl font-bold text-white";
+            }
+
+            // อัปเดต ESG
+            document.getElementById('resCo2Year').textContent = co2TonsPerYear.toFixed(2);
+            document.getElementById('resCo225Year').textContent = co2Tons25Years.toFixed(1);
+            document.getElementById('resTreesYear').textContent = formatNum(treesPerYear);
+
+            // เก็บข้อความสรุปไว้แสดงใน Modal
+            currentSummaryForModal = `${pkgTitle} • วงเงินสินเชื่อ ${formatNum(totalInvestment)} บาท (ผ่อน ${loanYears} ปี)`;
+
+            // 9. อัปเดตกราฟ 25 ปี
+            updateChart(totalInvestment, annualSavings);
+        }
+
+        // วาดหรืออัปเดตกราฟจุดคุ้มทุน 25 ปี
+        function updateChart(investment, annualSavings) {
+            const ctx = document.getElementById('paybackChart').getContext('2d');
+            const years = [];
+            const cumulativeSavings = [];
+            const investmentLine = [];
+
+            for (let y = 0; y <= 25; y += 5) {
+                years.push(`ปีที่ ${y}`);
+                cumulativeSavings.push(Math.round(annualSavings * y));
+                investmentLine.push(investment);
+            }
+
+            if (paybackChartInstance) {
+                paybackChartInstance.data.labels = years;
+                paybackChartInstance.data.datasets[0].data = cumulativeSavings;
+                paybackChartInstance.data.datasets[1].data = investmentLine;
+                paybackChartInstance.update();
+                return;
+            }
+
+            paybackChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: years,
+                    datasets: [
+                        {
+                            label: 'ค่าไฟที่ประหยัดได้สะสม (บาท)',
+                            data: cumulativeSavings,
+                            borderColor: '#0F8A5F',
+                            backgroundColor: 'rgba(15, 138, 95, 0.12)',
+                            borderWidth: 3,
+                            fill: true,
+                            tension: 0.25,
+                            pointBackgroundColor: '#0F8A5F',
+                            pointRadius: 4
+                        },
+                        {
+                            label: 'เงินลงทุนติดตั้งระบบ (บาท)',
+                            data: investmentLine,
+                            borderColor: '#E31B23',
+                            borderWidth: 2,
+                            borderDash: [6, 6],
+                            fill: false,
+                            pointRadius: 0
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false,
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                font: { family: 'Prompt', size: 12 },
+                                usePointStyle: true
+                            }
+                        },
+                        tooltip: {
+                            titleFont: { family: 'Prompt' },
+                            bodyFont: { family: 'Prompt' },
+                            callbacks: {
+                                label: function(context) {
+                                    return `${context.dataset.label}: ${context.parsed.y.toLocaleString('th-TH')} บาท`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: { font: { family: 'Prompt', size: 11 } }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                font: { family: 'Prompt', size: 11 },
+                                callback: function(value) {
+                                    if (value >= 1000000) return (value / 1000000).toFixed(1) + ' ล.';
+                                    if (value >= 1000) return (value / 1000) + 'k';
+                                    return value;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // รีเซ็ตค่าเริ่มต้น
+        function resetDefaults() {
+            document.querySelector('input[name="houseType"][value="single"]').checked = true;
+            document.getElementById('billInput').value = 6500;
+            document.getElementById('billSlider').value = 6500;
+            document.querySelector('input[name="usageTime"][value="day"]').checked = true;
+            document.getElementById('optInsulation').checked = true;
+            document.querySelector('input[name="loanYears"][value="5"]').checked = true;
+            calculateSimulation();
+        }
+
+        // จัดการ Modal ขอรับคำปรึกษา
+        function openLeadModal() {
+            document.getElementById('modalSummaryText').textContent = currentSummaryForModal;
+            document.getElementById('leadForm').classList.remove('hidden');
+            document.getElementById('leadSuccess').classList.add('hidden');
+            const modal = document.getElementById('leadModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeLeadModal() {
+            const modal = document.getElementById('leadModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function submitLeadForm(e) {
+            e.preventDefault();
+            const name = document.getElementById('leadName').value;
+            document.getElementById('successUserName').textContent = name;
+            document.getElementById('refCode').textContent = 'SCG-GRN-' + Math.floor(1000 + Math.random() * 9000);
+            
+            document.getElementById('leadForm').classList.add('hidden');
+            document.getElementById('leadSuccess').classList.remove('hidden');
+        }
+
+        // จัดการ Modal สูตรคำนวณ
+        function openFormulaModal() {
+            const modal = document.getElementById('formulaModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeFormulaModal() {
+            const modal = document.getElementById('formulaModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // พิมพ์รายงาน PDF
+        function printReport() {
+            const now = new Date();
+            document.getElementById('print-date').textContent = 'วันที่ออกรายงาน: ' + now.toLocaleDateString('th-TH', {
+                year: 'numeric', month: 'long', day: 'numeric'
+            });
+            window.print();
+        }
+
+        // เริ่มทำงานเมื่อโหลดหน้าเว็บเสร็จ
+        window.onload = function() {
+            calculateSimulation();
+        };
+    </script>
+</body>
+</html>
